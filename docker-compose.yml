@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: talent-acquisition-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MONGODB_URL=mongodb://admin:admin123@mongodb:27017
+      - MONGODB_DB=talent_acquisition
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=admin123
+    volumes:
+      - ./api:/app/api
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+    networks:
+      - talent-network
+    deploy:
+      resources:
+        limits:
+          memory: 12G
+          cpus: '10.0'
+        reservations:
+          memory: 8G
+          cpus: '8.0'
+
+  mongodb:
+    image: mongo:7.0
+    container_name: talent-acquisition-mongodb
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=admin123
+      - MONGO_INITDB_DATABASE=talent_acquisition
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - mongodb_config:/data/configdb
+    restart: unless-stopped
+    networks:
+      - talent-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/talent_acquisition --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  talent-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+  mongodb_config:
+
+
